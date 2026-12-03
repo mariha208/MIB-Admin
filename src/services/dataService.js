@@ -88,18 +88,6 @@ export async function createUser(userData) {
     return data;
 }
 
-export async function getAdminDashboardUsers({ cityId = '', chapterId = '', search = '', page = 1, limit = 200 } = {}) {
-    const params = new URLSearchParams();
-    params.set('page', String(page));
-    params.set('limit', String(limit));
-    if (cityId) params.set('cityId', cityId);
-    if (chapterId) params.set('chapterId', chapterId);
-    if (search) params.set('search', search);
-
-    const data = await authApiRequest(`/admin-dashboard/users?${params.toString()}`);
-    return data.data || data;
-}
-
 export async function updateUser(userId, userData) {
     // TODO: return apiRequest(`/users/${userId}`, { method: 'PUT', body: JSON.stringify(userData) });
     return { id: userId, ...userData };
