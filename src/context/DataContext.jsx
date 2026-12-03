@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
     getPendingRequests, approvePendingRequest, denyPendingRequest, signIn,
     getCityAdmins, getChapterAdmins, removeAdmin, getMembersForAssignment, assignAdmin,
@@ -6,7 +6,8 @@ import {
     getEventReports, getReportById, deleteEventReport,
     getPendingTransfers, approveTransfer, rejectTransfer,
     getSuperAdminSummary, getSuperAdminBusiness, getSuperAdminReferrals,
-    getSuperAdminOneToOne, getSuperAdminVisitors
+    getSuperAdminOneToOne, getSuperAdminVisitors,
+    createUser, getAdminDashboardUsers
 } from '../services/dataService';
 
 // Initial mock data - this will be replaced with API calls
@@ -112,6 +113,11 @@ export function DataProvider({ children }) {
     const [superAdminOneToOne, setSuperAdminOneToOne] = useState(null);
     const [superAdminVisitors, setSuperAdminVisitors] = useState(null);
     const [superAdminLoading, setSuperAdminLoading] = useState(false);
+
+    // Real backend Users list state
+    const [dashboardUsers, setDashboardUsers] = useState([]);
+    const [dashboardUsersLoading, setDashboardUsersLoading] = useState(false);
+    const [dashboardUsersError, setDashboardUsersError] = useState(null);
 
     // Simulated API fetch - replace with real API calls
     const fetchData = async () => {
@@ -259,6 +265,31 @@ export function DataProvider({ children }) {
             return newData;
         });
         // TODO: API call to add user
+    };
+
+    const fetchDashboardUsers = useCallback(async (params = {}) => {
+        const token = localStorage.getItem('mib-admin-token');
+        if (!token) return [];
+        setDashboardUsersLoading(true);
+        setDashboardUsersError(null);
+        try {
+            const res = await getAdminDashboardUsers(params);
+            const list = Array.isArray(res?.users) ? res.users : Array.isArray(res) ? res : [];
+            setDashboardUsers(list);
+            return list;
+        } catch (err) {
+            console.error('[DataContext] Failed to fetch dashboard users:', err);
+            setDashboardUsersError(err.message || 'Failed to load users');
+            return [];
+        } finally {
+            setDashboardUsersLoading(false);
+        }
+    }, []);
+
+    const createDirectUser = async (userData) => {
+        const result = await createUser(userData);
+        await fetchDashboardUsers();
+        return result;
     };
 
     const updateUser = async (userId, updates) => {
@@ -678,6 +709,7 @@ export function DataProvider({ children }) {
                 await fetchPendingTransferRequests();
                 // Fetch super admin summary to populate dashboard stats from real data
                 await fetchSuperAdminSummary();
+                await fetchDashboardUsers();
             } else {
                 console.warn('[DataContext] WARNING: No token found in login response! Pending requests will not work.');
             }
@@ -698,6 +730,7 @@ export function DataProvider({ children }) {
         localStorage.removeItem('mib-admin-token');
         // Clear pending requests on logout
         setData(prev => ({ ...prev, pendingRequests: [] }));
+        setDashboardUsers([]);
     };
 
     useEffect(() => {
@@ -711,6 +744,7 @@ export function DataProvider({ children }) {
             fetchPendingTransferRequests();
             // Fetch super admin summary to populate real dashboard stats
             fetchSuperAdminSummary();
+            fetchDashboardUsers();
         } else {
             console.log('[DataContext] No token found, skipping pending requests fetch');
         }
@@ -774,6 +808,12 @@ export function DataProvider({ children }) {
             superAdminLoading,
             fetchSuperAdminSummary,
             fetchSuperAdminMetric,
+            // Real backend users
+            dashboardUsers,
+            dashboardUsersLoading,
+            dashboardUsersError,
+            fetchDashboardUsers,
+            createDirectUser,
         }}>
             {children}
         </DataContext.Provider>

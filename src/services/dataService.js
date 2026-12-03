@@ -80,8 +80,24 @@ export async function getUsers() {
 }
 
 export async function createUser(userData) {
-    // TODO: return apiRequest('/users', { method: 'POST', body: JSON.stringify(userData) });
-    return { id: Date.now(), ...userData };
+    console.log('[dataService] createUser called:', { ...userData, password: '***' });
+    const data = await authApiRequest('/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(userData),
+    });
+    return data;
+}
+
+export async function getAdminDashboardUsers({ cityId = '', chapterId = '', search = '', page = 1, limit = 200 } = {}) {
+    const params = new URLSearchParams();
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    if (cityId) params.set('cityId', cityId);
+    if (chapterId) params.set('chapterId', chapterId);
+    if (search) params.set('search', search);
+
+    const data = await authApiRequest(`/admin-dashboard/users?${params.toString()}`);
+    return data.data || data;
 }
 
 export async function updateUser(userId, userData) {
@@ -162,7 +178,10 @@ async function authApiRequest(endpoint, options = {}) {
     console.log('[dataService] Response:', response.status, data);
 
     if (!response.ok) {
-        throw new Error(data.message || data.error || `API Error: ${response.status}`);
+        const detailMsg = Array.isArray(data.details) && data.details.length > 0
+            ? data.details.map(d => `${d.field ? `${d.field}: ` : ''}${d.message}`).join(', ')
+            : null;
+        throw new Error(detailMsg || data.message || data.error || `API Error: ${response.status}`);
     }
 
     return data;
