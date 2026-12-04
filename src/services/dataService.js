@@ -94,8 +94,11 @@ export async function updateUser(userId, userData) {
 }
 
 export async function deleteUser(userId) {
-    // TODO: return apiRequest(`/users/${userId}`, { method: 'DELETE' });
-    return { success: true };
+    console.log('[dataService] deleteUser called for ID:', userId);
+    const data = await authApiRequest(`/admin/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+    });
+    return data;
 }
 
 // Chapters

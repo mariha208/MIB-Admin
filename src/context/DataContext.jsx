@@ -7,7 +7,7 @@ import {
     getPendingTransfers, approveTransfer, rejectTransfer,
     getSuperAdminSummary, getSuperAdminBusiness, getSuperAdminReferrals,
     getSuperAdminOneToOne, getSuperAdminVisitors,
-    createUser, getAdminDashboardUsers
+    createUser, deleteUser as deleteUserApi, getAdminDashboardUsers
 } from '../services/dataService';
 
 // Initial mock data - this will be replaced with API calls
@@ -288,6 +288,12 @@ export function DataProvider({ children }) {
 
     const createDirectUser = async (userData) => {
         const result = await createUser(userData);
+        await fetchDashboardUsers();
+        return result;
+    };
+
+    const removeDirectUser = async (userId) => {
+        const result = await deleteUserApi(userId);
         await fetchDashboardUsers();
         return result;
     };
@@ -814,6 +820,7 @@ export function DataProvider({ children }) {
             dashboardUsersError,
             fetchDashboardUsers,
             createDirectUser,
+            removeDirectUser,
         }}>
             {children}
         </DataContext.Provider>

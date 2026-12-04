@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Search, ChevronDown, ChevronLeft, ChevronRight, Loader2, UserPlus, RefreshCw } from 'lucide-react';
+import { Search, ChevronDown, ChevronLeft, ChevronRight, Loader2, UserPlus, UserMinus, RefreshCw } from 'lucide-react';
 import { getAdminDashboardUsers, getAdminDashboardFilters } from '../services/dataService';
 import AddUserModal from './AddUserModal';
+import RemoveUserModal from './RemoveUserModal';
 
 export default function UsersTable() {
     // ── Data state ──
@@ -9,6 +10,7 @@ export default function UsersTable() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [isRemoveModalOpen, setIsRemoveModalOpen] = useState(false);
 
     // ── Pagination ──
     const [page, setPage] = useState(1);
@@ -191,6 +193,27 @@ export default function UsersTable() {
                         <UserPlus size={16} />
                         <span>Add User</span>
                     </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setIsRemoveModalOpen(true)}
+                        style={{
+                            padding: '10px 18px',
+                            borderRadius: 'var(--radius-md)',
+                            border: '1px solid rgba(239, 68, 68, 0.45)',
+                            background: 'rgba(239, 68, 68, 0.12)',
+                            color: '#EF4444',
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                        }}
+                    >
+                        <UserMinus size={16} />
+                        <span>Remove User</span>
+                    </button>
                 </div>
             </div>
 
@@ -297,6 +320,12 @@ export default function UsersTable() {
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
                 onUserCreated={fetchUsers}
+            />
+
+            <RemoveUserModal
+                isOpen={isRemoveModalOpen}
+                onClose={() => setIsRemoveModalOpen(false)}
+                onUserRemoved={fetchUsers}
             />
         </div>
     );
