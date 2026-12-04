@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Edit2, Trash2, ChevronRight, ArrowLeft, Key, BarChart3, Calendar, Upload, X, FileText, CalendarCheck, MapPin, BookOpen } from 'lucide-react';
+import { Plus, Edit2, Trash2, ChevronRight, ArrowLeft, Key, BarChart3, Calendar, Upload, X, FileText, CalendarCheck, MapPin, BookOpen, Mail, Check, Copy, CheckCircle2 } from 'lucide-react';
 import ControlFormModal from './ControlFormModal';
-import { getEventReports, deleteEventReport, getUploadedEvents, deleteUploadedEvent, createUploadedEvent, getCitiesForDropdown, createCity, createNewChapter, getAdminCities, getAdminChapters, deleteCity, updateCity, deleteChapter, updateChapter } from '../services/dataService';
+import { getEventReports, deleteEventReport, getUploadedEvents, deleteUploadedEvent, createUploadedEvent, getCitiesForDropdown, createCity, createNewChapter, getAdminCities, getAdminChapters, deleteCity, updateCity, deleteChapter, updateChapter, resetUserPassword } from '../services/dataService';
 
 const MOCK_HISTORY = [
     { id: 2, type: 'City', giver: 'Admin', givenTo: 'Mumbai Lead', date: '19-Jan-2026', level: 'Mumbai', password: 'Mum#Lead$25' },
@@ -14,6 +14,7 @@ const CONTROL_OPTIONS = [
     { id: 'upload', label: 'Upload Events', icon: Upload },
     { id: 'addCity', label: 'Add New City', icon: MapPin },
     { id: 'addChapter', label: 'Add New Chapter', icon: BookOpen },
+    { id: 'changePassword', label: 'Change Password', icon: Key },
 ];
 
 const CITIES = [
@@ -143,6 +144,14 @@ export default function ControlsPage() {
     const [uploadedEvents, setUploadedEvents] = useState([]);
     const [eventsLoading, setEventsLoading] = useState(false);
     const [eventsError, setEventsError] = useState(null);
+
+    // Change Password (reset user password to fixed "MIB123456") state
+    const FIXED_RESET_PASSWORD = 'MIB123456';
+    const [resetEmail, setResetEmail] = useState('');
+    const [resetSubmitting, setResetSubmitting] = useState(false);
+    const [resetError, setResetError] = useState('');
+    const [resetSuccess, setResetSuccess] = useState(null);
+    const [resetCopied, setResetCopied] = useState(false);
 
     // Fetch reports when 'submitted' or 'event' view is opened
     useEffect(() => {
@@ -2253,6 +2262,193 @@ export default function ControlsPage() {
                             </div>
                         </div>
                     )}
+                </div>
+            );
+        }
+
+        // ========== Change Password View ==========
+        if (view === 'changePassword') {
+            const inputStyle = { width: '100%', padding: '0.9rem 0.9rem 0.9rem 2.75rem', borderRadius: '12px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '1rem', transition: 'all 0.2s ease', outline: 'none' };
+            const labelStyle = { display: 'block', color: 'var(--text-secondary)', marginBottom: '0.75rem', fontWeight: '600', fontSize: '0.9rem', letterSpacing: '0.3px' };
+            const focusGold = (e) => { e.target.style.borderColor = '#C5A57B'; e.target.style.boxShadow = '0 0 0 3px rgba(197, 165, 123, 0.18)'; };
+            const blurReset = (e) => { e.target.style.borderColor = 'var(--border-color)'; e.target.style.boxShadow = 'none'; };
+
+            const handleResetSubmit = async (e) => {
+                e.preventDefault();
+                const emailTrimmed = resetEmail.trim();
+                if (!emailTrimmed) {
+                    setResetError('Please enter the user email ID.');
+                    return;
+                }
+                setResetSubmitting(true);
+                setResetError('');
+                setResetSuccess(null);
+                setResetCopied(false);
+                try {
+                    const res = await resetUserPassword(emailTrimmed, FIXED_RESET_PASSWORD);
+                    const info = res?.data || {};
+                    setResetSuccess({
+                        name: info.name || emailTrimmed,
+                        email: info.email || emailTrimmed,
+                        password: info.resetPassword || FIXED_RESET_PASSWORD,
+                    });
+                    setResetEmail('');
+                } catch (err) {
+                    setResetError(err.message || 'Failed to reset password.');
+                } finally {
+                    setResetSubmitting(false);
+                }
+            };
+
+            const handleCopyResetCredentials = async () => {
+                if (!resetSuccess) return;
+                const text = `MIB Login Credentials\nEmail: ${resetSuccess.email}\nPassword: ${resetSuccess.password}`;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    setResetCopied(true);
+                    setTimeout(() => setResetCopied(false), 2500);
+                } catch {
+                    // Clipboard may be unavailable in non-HTTPS contexts
+                }
+            };
+
+            return (
+                <div className="users-page animate-fade-in">
+                    <div className="back-btn-container">
+                        <button
+                            className="back-btn"
+                            onClick={() => {
+                                setResetError('');
+                                setResetSuccess(null);
+                                setViewPersisted('list');
+                            }}
+                        >
+                            <ArrowLeft size={18} />
+                            Back to Control Panel
+                        </button>
+                    </div>
+
+                    <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '72px', height: '72px', background: 'var(--accent-gradient)', borderRadius: '20px', marginBottom: '1.25rem', boxShadow: '0 8px 32px rgba(197, 165, 123, 0.3)' }}>
+                            <Key size={36} color="white" />
+                        </div>
+                        <h2 style={{ fontSize: '2rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>Change Password</h2>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', maxWidth: '500px', margin: '0 auto' }}>
+                            Enter a member&apos;s email address to reset their password to the fixed recovery password.
+                        </p>
+                    </div>
+
+                    <div style={{ maxWidth: '520px', margin: '0 auto', background: 'var(--bg-card)', border: '1px solid var(--border-color)', padding: '2.5rem', borderRadius: '20px', boxShadow: '0 8px 32px rgba(0,0,0,0.15)' }}>
+                        {resetError && (
+                            <div style={{ marginBottom: '1.25rem', padding: '12px 14px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#EF4444', fontSize: '0.9rem' }}>
+                                {resetError}
+                            </div>
+                        )}
+
+                        {resetSuccess && (
+                            <div style={{ marginBottom: '1.5rem', padding: '16px', borderRadius: '14px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#10B981', fontWeight: '700', marginBottom: '10px' }}>
+                                    <CheckCircle2 size={20} />
+                                    <span>Password Reset Successfully!</span>
+                                </div>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', lineHeight: 1.6 }}>
+                                    <div><strong>Name:</strong> {resetSuccess.name}</div>
+                                    <div><strong>Email:</strong> {resetSuccess.email}</div>
+                                    <div><strong>New Password:</strong> <code style={{ color: '#10B981', fontWeight: '700' }}>{resetSuccess.password}</code></div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleCopyResetCredentials}
+                                    style={{
+                                        marginTop: '12px',
+                                        padding: '8px 14px',
+                                        borderRadius: '8px',
+                                        border: '1px solid rgba(16, 185, 129, 0.45)',
+                                        background: 'rgba(16, 185, 129, 0.15)',
+                                        color: '#10B981',
+                                        fontWeight: '600',
+                                        fontSize: '0.85rem',
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                    }}
+                                >
+                                    {resetCopied ? <Check size={15} /> : <Copy size={15} />}
+                                    <span>{resetCopied ? 'Copied!' : 'Copy Credentials'}</span>
+                                </button>
+                            </div>
+                        )}
+
+                        <form onSubmit={handleResetSubmit}>
+                            <div style={{ marginBottom: '1.5rem' }}>
+                                <label style={labelStyle}>User Email ID *</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Mail size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                                    <input
+                                        type="email"
+                                        placeholder="user@example.com"
+                                        required
+                                        value={resetEmail}
+                                        onChange={(e) => {
+                                            setResetEmail(e.target.value);
+                                            setResetError('');
+                                        }}
+                                        style={inputStyle}
+                                        onFocus={focusGold}
+                                        onBlur={blurReset}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ marginBottom: '2rem' }}>
+                                <label style={labelStyle}>Fixed Reset Password</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Key size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--accent-primary)', pointerEvents: 'none' }} />
+                                    <input
+                                        type="text"
+                                        value={FIXED_RESET_PASSWORD}
+                                        readOnly
+                                        style={{
+                                            ...inputStyle,
+                                            fontWeight: '700',
+                                            letterSpacing: '1px',
+                                            color: 'var(--accent-primary)',
+                                            cursor: 'default',
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={resetSubmitting}
+                                style={{
+                                    width: '100%',
+                                    padding: '1rem',
+                                    fontSize: '1.05rem',
+                                    fontWeight: '600',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    cursor: resetSubmitting ? 'not-allowed' : 'pointer',
+                                    background: resetSubmitting ? 'var(--border-color)' : 'var(--accent-gradient)',
+                                    color: 'white',
+                                    transition: 'all 0.3s ease',
+                                    boxShadow: resetSubmitting ? 'none' : 'var(--shadow-glow)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.5rem',
+                                }}
+                            >
+                                {resetSubmitting ? (
+                                    <><div style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid white', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /> Resetting Password...</>
+                                ) : (
+                                    <><Key size={18} /> Reset the Password</>
+                                )}
+                            </button>
+                        </form>
+                    </div>
                 </div>
             );
         }

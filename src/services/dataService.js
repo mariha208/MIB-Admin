@@ -101,6 +101,15 @@ export async function deleteUser(userId) {
     return data;
 }
 
+export async function resetUserPassword(email, newPassword = 'MIB123456') {
+    console.log('[dataService] resetUserPassword called for:', email);
+    const data = await authApiRequest('/admin/users/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, newPassword }),
+    });
+    return data;
+}
+
 // Chapters
 export async function getChapters() {
     // TODO: return apiRequest('/chapters');
